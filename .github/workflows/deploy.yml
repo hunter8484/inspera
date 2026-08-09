@@ -1,0 +1,28 @@
+name: Build and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download PDF.js viewer
+        run: |
+          mkdir -p public/pdfjs
+          curl -sL -o /tmp/pdfjs.zip https://github.com/mozilla/pdf.js/releases/download/v4.10.38/pdfjs-4.10.38-dist.zip
+          unzip -q -o /tmp/pdfjs.zip -d public/pdfjs
+          rm -f public/pdfjs/web/compressed.tracemonkey-pldi-09.pdf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
+      - run: touch dist/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
